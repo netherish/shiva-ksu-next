@@ -49,7 +49,7 @@ jobs:
           export PYTHONPATH="$PWD/tools/dct/obj:$PWD/tools/dct:$PYTHONPATH"
           python3 -m lib2to3 -w tools/dct/DrvGen.py
           make O=out shiva_defconfig
-          git clone --depth=1 --branch next https://github.com/KernelSU-Next/KernelSU-Next.git ../KernelSU-Next
+          git clone --depth=1 --branch legacy https://github.com/KernelSU-Next/KernelSU-Next.git ../KernelSU-Next
           bash ../KernelSU-Next/kernel/setup.sh legacy
           scripts/config --file out/.config -e KSU -e KPROBES -e HAVE_KPROBES -e KPROBE_EVENTS -e KSU_KPROBE_HOOKS
           make O=out ARCH=arm64 olddefconfig
