@@ -77,7 +77,6 @@ jobs:
             kernel.string=Shiva KernelSU Next
             do.devicecheck=1
             do.modules=0
-            do.system зам
           }
           block=boot
           is_slot_device=auto
