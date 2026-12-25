@@ -47,7 +47,7 @@ jobs:
           export ARCH=arm64
           export SUBARCH=arm64
           export PATH="$HOME/toolchains/android-ndk-r21e/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
-          export PYTHONPATH="$PWD/tools/dct/obj:$PWD/tools/dct:$PWD/tools/dct/utility:$PYTHONPATH"
+          export PYTHONPATH="$PWD/tools/dct/obj:$PWD/tools/dct:$PWD/tools/dct/utility:${PYTHONPATH:-}"
           find tools/dct -type f -name "*.py" -print0 | xargs -0 python3 -m lib2to3 -w
           python3 - <<'PY'
           from pathlib import Path
@@ -71,7 +71,7 @@ jobs:
           export ARCH=arm64
           export SUBARCH=arm64
           export PATH="$HOME/toolchains/android-ndk-r21e/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
-          export PYTHONPATH="$PWD/tools/dct/obj:$PWD/tools/dct:$PYTHONPATH"
+          export PYTHONPATH="$PWD/tools/dct/obj:$PWD/tools/dct:${PYTHONPATH:-}"
           make -j$(nproc) O=out ARCH=arm64 HOSTCFLAGS=-fcommon CC=clang LLVM=1 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- Image.gz-dtb
 
       - name: Verify kernel output
