@@ -53,11 +53,16 @@ jobs:
           from pathlib import Path
           p = Path("tools/dct/sitecustomize.py")
           p.write_text(
-              "import builtins, string\n"
+              "import builtins, string, configparser\n"
               "if not hasattr(builtins, 'cmp'):\n"
               "    builtins.cmp = lambda a, b: (a > b) - (a < b)\n"
               "if not hasattr(string, 'atoi'):\n"
               "    string.atoi = int\n"
+              "_config_init = configparser.ConfigParser.__init__\n"
+              "def _legacy_config_init(self, *args, **kwargs):\n"
+              "    kwargs.setdefault('strict', False)\n"
+              "    _config_init(self, *args, **kwargs)\n"
+              "configparser.ConfigParser.__init__ = _legacy_config_init\n"
           )
           p = Path("tools/dct/DrvGen.py")
           lines = p.read_text().splitlines(True)
@@ -77,7 +82,7 @@ jobs:
           p.write_text(s)
           PY
           python3 -m py_compile tools/dct/DrvGen.py tools/dct/data/EintData.py tools/dct/sitecustomize.py
-          python3 -c "import builtins, string; assert hasattr(builtins, 'cmp') and hasattr(string, 'atoi')"
+          python3 -c "import builtins, string, configparser; c=configparser.ConfigParser(); assert hasattr(builtins, 'cmp') and hasattr(string, 'atoi') and c._strict is False"
           make O=out shiva_defconfig
           git clone --depth=1 --branch legacy https://github.com/KernelSU-Next/KernelSU-Next.git ../KernelSU-Next
           bash ../KernelSU-Next/kernel/setup.sh legacy
