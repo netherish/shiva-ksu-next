@@ -1,0 +1,95 @@
+name: Build POCO M2 Shiva KernelSU Next
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/build-shiva.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential ccache flex gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi git libssl-dev libelf-dev lz4 python3 zip wget curl
+
+      - name: Checkout build repository
+        uses: actions/checkout@v4
+
+      - name: Checkout Xiaomi kernel source
+        uses: actions/checkout@v4
+        with:
+          repository: MiCode/Xiaomi_Kernel_OpenSource
+          ref: lancelot-q-oss
+          path: kernel
+
+      - name: Install Android Clang 9
+        run: |
+          mkdir -p "$HOME/toolchains"
+          cd "$HOME/toolchains"
+          wget -q https://dl.google.com/android/repository/android-ndk-r21e-linux-x86_64.zip
+          unzip -q android-ndk-r21e-linux-x86_64.zip
+          echo "$HOME/toolchains/android-ndk-r21e/toolchains/llvm/prebuilt/linux-x86_64/bin" >> "$GITHUB_PATH"
+
+      - name: Configure Shiva kernel
+        working-directory: kernel
+        run: |
+          export ARCH=arm64
+          export SUBARCH=arm64
+          export PATH="$HOME/toolchains/android-ndk-r21e/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          make O=out shiva_defconfig
+          curl -LSs https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh | bash -s legacy
+          scripts/config --file out/.config -e KSU -e KPROBES -e HAVE_KPROBES -e KPROBE_EVENTS -e KSU_KPROBE_HOOKS
+          make O=out ARCH=arm64 olddefconfig
+
+      - name: Build kernel
+        working-directory: kernel
+        run: |
+          export ARCH=arm64
+          export SUBARCH=arm64
+          export PATH="$HOME/toolchains/android-ndk-r21e/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          make -j$(nproc) O=out ARCH=arm64 CC=clang LLVM=1 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- Image.gz-dtb
+
+      - name: Verify kernel output
+        working-directory: kernel
+        run: |
+          test -s out/arch/arm64/boot/Image.gz-dtb
+          file out/arch/arm64/boot/Image.gz-dtb
+
+      - name: Package AnyKernel3 ZIP
+        run: |
+          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git AnyKernel3
+          cp kernel/out/arch/arm64/boot/Image.gz-dtb AnyKernel3/
+          cat > AnyKernel3/anykernel.sh <<'EOF'
+          ## AnyKernel3 Ramdisk Mod Script
+          ## osm0sis @ xda-developers
+          properties() {
+            device.name1=shiva
+            device.name2=POCO M2
+            device.name3=shiva_in
+            supported.versions=
+            supported.patchlevels=
+            kernel.string=Shiva KernelSU Next
+            do.devicecheck=1
+            do.modules=0
+            do.system зам
+          }
+          block=boot
+          is_slot_device=auto
+          ramdisk_compression=auto
+          patch_vbmeta_flag=auto
+          EOF
+          cd AnyKernel3
+          zip -r9 "../POCO_M2_Shiva_KernelSU_Next.zip" . -x '.git/*' 'README.md' '*.md'
+
+      - name: Upload flashable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: POCO-M2-Shiva-KernelSU-Next
+          path: POCO_M2_Shiva_KernelSU_Next.zip
+          if-no-files-found: error
