@@ -27,9 +27,12 @@ jobs:
 
       - name: Checkout Xiaomi kernel source
         uses: actions/checkout@v4
+        timeout-minutes: 10
         with:
           repository: MiCode/Xiaomi_Kernel_OpenSource
           ref: lancelot-q-oss
+          fetch-depth: 1
+          persist-credentials: false
           path: kernel
 
       - name: Install Android Clang 9
