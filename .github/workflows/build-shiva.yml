@@ -133,7 +133,7 @@ jobs:
                   "#define EPOLLRDNORM 0x00000040",
                   "#endif",
               ]
-          p.write_text("\\n".join(lines) + "\\n")
+          p.write_text("\n".join(lines) + "\n")
           # Linux 4.14: apply KernelSU's path_umount backport before filesystem objects compile.
           from pathlib import Path
           ns = Path("fs/namespace.c")
@@ -179,7 +179,7 @@ jobs:
           kb = Path("drivers/kernelsu/Kbuild")
           k = kb.read_text()
           if "kernelsu-y += policy/uid_policy.o" not in k:
-              k += "\\nkernelsu-y += policy/uid_policy.o\\n"
+              k += "\nkernelsu-y += policy/uid_policy.o\n"
               kb.write_text(k)
           if not Path("drivers/kernelsu/policy/uid_policy.c").is_file():
               raise SystemExit("KernelSU UID policy source missing")
