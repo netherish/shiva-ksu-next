@@ -92,17 +92,13 @@ jobs:
           python3 -c "import builtins, string, configparser; c=configparser.ConfigParser(); assert hasattr(builtins, 'cmp') and hasattr(string, 'atoi') and c._strict is False"
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("drivers/input/touchscreen/mediatek/FT8719P/focaltech_test/focaltech_test.c")
+          p = Path("drivers/input/touchscreen/mediatek/NT36672/nt36672_mp_ctrlram.c")
           s = p.read_text()
-          old = "char tmp[5];"
-          if old not in s:
-              raise SystemExit("Expected FT8719P test buffer declaration not found")
-          s = s.replace(old, "char tmp[16];", 1)
-          old_call = "snprintf(tmp, PAGE_SIZE, \"%d\\n\", my_test_result)"
-          if old_call not in s:
-              raise SystemExit("Expected FT8719P snprintf call not found")
-          s = s.replace(old_call, "snprintf(tmp, sizeof(tmp), \"%d\\n\", my_test_result)", 1)
-          p.write_text(s)
+          old = "snprintf(mpcriteria, PAGE_SIZE, \"novatek-mp-criteria-%04X\", ts->nvt_pid);"
+          new = "snprintf(mpcriteria, sizeof(mpcriteria), \"novatek-mp-criteria-%04X\", ts->nvt_pid);"
+          if s.count(old) != 2:
+              raise SystemExit(f"Expected two Novatek snprintf calls, found {s.count(old)}")
+          p.write_text(s.replace(old, new))
           PY
           make O=out shiva_defconfig
           git clone --depth=1 --branch legacy https://github.com/KernelSU-Next/KernelSU-Next.git ../KernelSU-Next
