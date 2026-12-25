@@ -51,6 +51,14 @@ jobs:
           find tools/dct -type f -name "*.py" -print0 | xargs -0 python3 -m lib2to3 -w
           python3 - <<'PY'
           from pathlib import Path
+          p = Path("tools/dct/sitecustomize.py")
+          p.write_text(
+              "import builtins, string\n"
+              "if not hasattr(builtins, 'cmp'):\n"
+              "    builtins.cmp = lambda a, b: (a > b) - (a < b)\n"
+              "if not hasattr(string, 'atoi'):\n"
+              "    string.atoi = int\n"
+          )
           p = Path("tools/dct/DrvGen.py")
           lines = p.read_text().splitlines(True)
           compatibility = [
@@ -68,7 +76,8 @@ jobs:
                         "            mode_list = []\n            for item in value:\n                mode_list.append(item[6:len(item)-1])\n            map[key] = mode_list")
           p.write_text(s)
           PY
-          python3 -m py_compile tools/dct/DrvGen.py tools/dct/data/EintData.py
+          python3 -m py_compile tools/dct/DrvGen.py tools/dct/data/EintData.py tools/dct/sitecustomize.py
+          python3 -c "import builtins, string; assert hasattr(builtins, 'cmp') and hasattr(string, 'atoi')"
           make O=out shiva_defconfig
           git clone --depth=1 --branch legacy https://github.com/KernelSU-Next/KernelSU-Next.git ../KernelSU-Next
           bash ../KernelSU-Next/kernel/setup.sh legacy
