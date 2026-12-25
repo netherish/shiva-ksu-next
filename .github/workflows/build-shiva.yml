@@ -53,12 +53,21 @@ jobs:
           from pathlib import Path
           p = Path("tools/dct/DrvGen.py")
           lines = p.read_text().splitlines(True)
-          compatibility = "import string\\nstring.atoi = int\\ntry:\\n    cmp\\nexcept NameError:\\n    def cmp(a, b):\\n        return (a > b) - (a < b)\\n"
+          compatibility = [
+              "import string",
+              "string.atoi = int",
+              "try:",
+              "    cmp",
+              "except NameError:",
+              "    def cmp(a, b):",
+              "        return (a > b) - (a < b)",
+          ]
           if not any("string.atoi = int" in line for line in lines):
               index = 1 if lines and lines[0].startswith("#!") else 0
-              lines.insert(index, compatibility)
+              lines[index:index] = [line + "\n" for line in compatibility]
           p.write_text("".join(lines))
           PY
+          python3 -m py_compile tools/dct/DrvGen.py
           make O=out shiva_defconfig
           git clone --depth=1 --branch legacy https://github.com/KernelSU-Next/KernelSU-Next.git ../KernelSU-Next
           bash ../KernelSU-Next/kernel/setup.sh legacy
