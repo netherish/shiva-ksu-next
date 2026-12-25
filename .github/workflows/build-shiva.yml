@@ -134,6 +134,55 @@ jobs:
                   "#endif",
               ]
           p.write_text("\\n".join(lines) + "\\n")
+          # Linux 4.14: apply KernelSU's path_umount backport before filesystem objects compile.
+          from pathlib import Path
+          ns = Path("fs/namespace.c")
+          src = ns.read_text()
+          if "int path_umount(struct path *path, int flags)" not in src:
+              anchor = "SYSCALL_DEFINE2(umount, char __user *, name, int, flags)"
+              if src.count(anchor) != 1:
+                  raise SystemExit("Could not find unique umount syscall insertion point")
+              backport = '''
+          static int can_umount(const struct path *path, int flags)
+          {
+              struct mount *mnt = real_mount(path->mnt);
+              if (flags & ~(MNT_FORCE | MNT_DETACH | MNT_EXPIRE | UMOUNT_NOFOLLOW))
+                  return -EINVAL;
+              if (!may_mount())
+                  return -EPERM;
+              if (path->dentry != path->mnt->mnt_root)
+                  return -EINVAL;
+              if (!check_mnt(mnt))
+                  return -EINVAL;
+              if (mnt->mnt.mnt_flags & MNT_LOCKED)
+                  return -EINVAL;
+              if (flags & MNT_FORCE && !capable(CAP_SYS_ADMIN))
+                  return -EPERM;
+              return 0;
+          }
+
+          int path_umount(struct path *path, int flags)
+          {
+              struct mount *mnt = real_mount(path->mnt);
+              int ret = can_umount(path, flags);
+              if (!ret)
+                  ret = do_umount(mnt, flags);
+              dput(path->dentry);
+              mntput_no_expire(mnt);
+              return ret;
+          }
+
+          '''
+              src = src.replace(anchor, backport + anchor)
+              ns.write_text(src)
+          # Ensure UID policy object is part of the built-in KSU composite.
+          kb = Path("drivers/kernelsu/Kbuild")
+          k = kb.read_text()
+          if "kernelsu-y += policy/uid_policy.o" not in k:
+              k += "\\nkernelsu-y += policy/uid_policy.o\\n"
+              kb.write_text(k)
+          if not Path("drivers/kernelsu/policy/uid_policy.c").is_file():
+              raise SystemExit("KernelSU UID policy source missing")
           PY
           scripts/config --file out/.config -e KSU -e KPROBES -e HAVE_KPROBES -e KPROBE_EVENTS -e KSU_KPROBE_HOOKS
           make O=out ARCH=arm64 olddefconfig
