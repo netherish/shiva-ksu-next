@@ -121,16 +121,19 @@ jobs:
           s = s.replace("#include <linux/eventpoll.h>", "")
           s = s.replace("static __poll_t uid_policy_poll(", "static unsigned int uid_policy_poll(")
           marker = "#include <linux/uaccess.h>"
-          compat = """#ifndef EPOLLIN
-          #define EPOLLIN 0x00000001
-          #endif
-          #ifndef EPOLLRDNORM
-          #define EPOLLRDNORM 0x00000040
-          #endif
-          """
+          lines = s.splitlines()
           if "define EPOLLRDNORM 0x00000040" not in s:
-              s = s.replace(marker, marker + "\\n" + compat.rstrip())
-          p.write_text(s)
+              index = lines.index(marker) + 1
+              lines[index:index] = [
+                  "",
+                  "#ifndef EPOLLIN",
+                  "#define EPOLLIN 0x00000001",
+                  "#endif",
+                  "#ifndef EPOLLRDNORM",
+                  "#define EPOLLRDNORM 0x00000040",
+                  "#endif",
+              ]
+          p.write_text("\\n".join(lines) + "\\n")
           PY
           scripts/config --file out/.config -e KSU -e KPROBES -e HAVE_KPROBES -e KPROBE_EVENTS -e KSU_KPROBE_HOOKS
           make O=out ARCH=arm64 olddefconfig
