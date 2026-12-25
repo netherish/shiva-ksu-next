@@ -77,12 +77,20 @@ jobs:
           p.write_text("".join(lines))
           p = Path("tools/dct/data/EintData.py")
           s = p.read_text()
-          s = s.replace("            list = []\n            for item in value:\n                list.append(item[6:len(item)-1])\n            map[key] = list",
-                        "            mode_list = []\n            for item in value:\n                mode_list.append(item[6:len(item)-1])\n            map[key] = mode_list")
+          start = s.index("    def get_modeName")
+          end = s.index("    @staticmethod\n    def get_modeMap", start)
+          section = s[start:end]
+          section = section.replace("            list =  EintData._mode_map[key]", "            mode_list = EintData._mode_map[key]")
+          section = section.replace("len(list)", "len(mode_list)").replace("return list[mode_idx]", "return mode_list[mode_idx]")
+          section = section.replace("            list = []", "            mode_list = []")
+          section = section.replace("                list.append(", "                mode_list.append(")
+          section = section.replace("            map[key] = list", "            map[key] = mode_list")
+          s = s[:start] + section + s[end:]
           p.write_text(s)
           PY
           python3 -m py_compile tools/dct/DrvGen.py tools/dct/data/EintData.py tools/dct/sitecustomize.py
           python3 -c "import builtins, string, configparser; c=configparser.ConfigParser(); assert hasattr(builtins, 'cmp') and hasattr(string, 'atoi') and c._strict is False"
+          grep -nE 'list[[:space:]]*=' tools/dct/data/EintData.py && exit 1 || true
           make O=out shiva_defconfig
           git clone --depth=1 --branch legacy https://github.com/KernelSU-Next/KernelSU-Next.git ../KernelSU-Next
           bash ../KernelSU-Next/kernel/setup.sh legacy
