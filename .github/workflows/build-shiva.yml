@@ -42,6 +42,7 @@ jobs:
           export ARCH=arm64
           export SUBARCH=arm64
           export PATH="$HOME/toolchains/android-ndk-r21e/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          export PYTHONPATH="$PWD/tools/dct/obj:$PWD/tools/dct:$PYTHONPATH"
           python3 -m lib2to3 -w tools/dct/DrvGen.py
           make O=out shiva_defconfig
           curl -LSs https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh | bash -s legacy
