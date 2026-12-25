@@ -113,17 +113,23 @@ jobs:
           make O=out shiva_defconfig
           git clone --depth=1 --branch legacy https://github.com/KernelSU-Next/KernelSU-Next.git ../KernelSU-Next
           bash ../KernelSU-Next/kernel/setup.sh legacy
-          # Linux 4.14 compatibility: use legacy poll type and event masks.
+          # Linux 4.14 compatibility: legacy poll type and epoll event masks.
           python3 - <<'PY'
           from pathlib import Path
           p = Path("drivers/kernelsu/policy/uid_policy.c")
           s = p.read_text()
-          s = s.replace("#include <linux/eventpoll.h>\\n", "")
+          s = s.replace("#include <linux/eventpoll.h>", "")
           s = s.replace("static __poll_t uid_policy_poll(", "static unsigned int uid_policy_poll(")
-          anchor = "#include <linux/uaccess.h>\\n"
-          compat = "#ifndef EPOLLIN\\n#define EPOLLIN 0x00000001\\n#endif\\n#ifndef EPOLLRDNORM\\n#define EPOLLRDNORM 0x00000040\\n#endif\\n"
+          marker = "#include <linux/uaccess.h>"
+          compat = """#ifndef EPOLLIN
+          #define EPOLLIN 0x00000001
+          #endif
+          #ifndef EPOLLRDNORM
+          #define EPOLLRDNORM 0x00000040
+          #endif
+          """
           if "define EPOLLRDNORM 0x00000040" not in s:
-              s = s.replace(anchor, anchor + compat)
+              s = s.replace(marker, marker + "\\n" + compat.rstrip())
           p.write_text(s)
           PY
           scripts/config --file out/.config -e KSU -e KPROBES -e HAVE_KPROBES -e KPROBE_EVENTS -e KSU_KPROBE_HOOKS
